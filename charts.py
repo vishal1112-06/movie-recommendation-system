@@ -39,6 +39,7 @@ recs = recommend("Avatar")
 plt.figure(figsize=(9, 4))
 plt.barh(recs["title"], recs["rating"], color="purple")
 plt.gca().invert_yaxis()
+plt.xlim(7, 8.2)  # zoom in so the differences are visible
 plt.title("Recommendations for Avatar")
 plt.xlabel("Rating")
 plt.tight_layout()

@@ -35,7 +35,7 @@ def recommend(title, n=5, min_votes=500):
     scores = cosine_similarity(vectors[idx], vectors).flatten()
 
     # Take the 50 most similar (skip position 0, the movie itself)
-    candidates = scores.argsort()[::-1][1:51]
+    candidates = scores.argsort()[::-1][1:201]
     pool = movies.iloc[candidates]
 
     # Keep only movies with enough votes, then rank by rating
