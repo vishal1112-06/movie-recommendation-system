@@ -1,7 +1,7 @@
 import json
 import os
 from flask import Flask, jsonify, request, send_from_directory
-from engine import movies, recommend, recommend_for_user
+from engine import movies, recommend, recommend_for_user, ai_search
 
 app = Flask(__name__, static_folder="static")
 
@@ -25,7 +25,8 @@ def to_list(df):
              "genres": r["genres"].split(", ")[:3],
              "director": r["director"],
              "rating": round(float(r["rating"]), 1),
-             "poster": poster_url(r["title"])}
+             "poster": poster_url(r["title"]),
+             "why": r.get("why", "")}
             for r in df.to_dict("records")]
 
 
@@ -56,6 +57,15 @@ def similar():
 def profile():
     liked = request.get_json().get("liked", [])
     return jsonify(to_list(recommend_for_user(liked, 10)))
+
+
+@app.route("/api/ask")
+def ask():
+    # AI Search: natural-language description -> movies
+    q = request.args.get("q", "").strip()
+    if not q:
+        return jsonify([])
+    return jsonify(to_list(ai_search(q, 10)))
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ header{text-align:center;padding:48px 20px 4px}
 h1{font-family:'Bebas Neue';font-size:clamp(3rem,9vw,5.5rem);letter-spacing:5px;
  background:linear-gradient(90deg,var(--gold),var(--red));-webkit-background-clip:text;color:transparent;animation:rise .8s both}
 header p{color:var(--muted);animation:rise .8s .15s both}
-.tabs{display:flex;gap:8px;justify-content:center;margin:22px 0 14px}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px 0 14px;padding:0 12px}
 .tabs button{background:#14161d;border:1px solid #262a35;color:var(--muted);padding:9px 20px;
  border-radius:999px;cursor:pointer;font:inherit;transition:.25s}
 .tabs button.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:600}
@@ -33,6 +33,8 @@ header p{color:var(--muted);animation:rise .8s .15s both}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto 0;max-width:720px;padding:0 20px}
 .chip{background:#1d2029;border:1px solid #2c303c;padding:6px 10px 6px 14px;border-radius:999px;font-size:.85rem;animation:pop .3s both}
 .chip b{cursor:pointer;margin-left:8px;color:var(--gold)}
+.ex{cursor:pointer;padding:6px 14px;transition:.2s}
+.ex:hover{border-color:var(--gold);color:var(--gold)}
 #picks{display:none;margin:14px auto 0;padding:12px 28px}
 .label{max-width:1200px;margin:34px auto 0;padding:0 24px;font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:2px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:26px;max-width:1200px;margin:16px auto 60px;padding:0 24px}
@@ -54,6 +56,7 @@ header p{color:var(--muted);animation:rise .8s .15s both}
 .meta{padding:12px 4px 0}
 .meta h4{font-size:.95rem;font-weight:600;line-height:1.25}
 .meta p{color:var(--muted);font-size:.8rem;margin-top:3px}
+.meta .why{color:var(--gold);font-size:.75rem;margin-top:5px}
 .sk{aspect-ratio:2/3;border-radius:16px;background:linear-gradient(110deg,#14161d 30%,#1e212b 50%,#14161d 70%);
  background-size:200% 100%;animation:sh 1.2s infinite}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted)}
@@ -68,12 +71,14 @@ header p{color:var(--muted);animation:rise .8s .15s both}
 <div class="tabs">
   <button data-m="similar" class="on">Similar to a movie</button>
   <button data-m="taste">Based on my taste</button>
+  <button data-m="ai">✨ AI Search</button>
 </div>
 <div class="bar">
   <input id="q" list="list" placeholder="Type a movie you enjoyed...">
   <datalist id="list"></datalist>
   <button id="go">Recommend</button>
 </div>
+<div class="chips" id="examples"></div>
 <div class="chips" id="chips"></div>
 <div style="text-align:center"><button class="btn" id="picks">Get my picks</button></div>
 <div class="label" id="label">Top rated</div>
@@ -86,6 +91,9 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let mode = 'similar', liked = [];
 
+const EXAMPLES = ['funny space adventure with robots', 'dark crime thriller with a twist',
+  'feel good family movie about friendship', 'war movie based on a true story'];
+
 fetch('/api/titles').then(r => r.json()).then(t => {
   $('#list').innerHTML = t.map(x => `<option value="${esc(x)}">`).join('');
 });
@@ -95,7 +103,7 @@ function skeleton() { $('#grid').innerHTML = '<div class="sk"></div>'.repeat(10)
 function render(items, label) {
   $('#label').textContent = label;
   const g = $('#grid'); g.innerHTML = '';
-  if (!items.length) { g.innerHTML = '<p class="empty">No strong matches. Try another movie.</p>'; return; }
+  if (!items.length) { g.innerHTML = '<p class="empty">No strong matches. Try rephrasing.</p>'; return; }
   items.forEach((m, i) => {
     const h = hue(m.title);
     const d = document.createElement('div');
@@ -105,7 +113,8 @@ function render(items, label) {
       ${m.poster ? `<img src="${m.poster}" alt="" onerror="this.remove()">` : ''}
       <span class="rate">★ ${m.rating}</span>
       <div class="over"><div>${m.genres.map(x => `<i>${esc(x)}</i>`).join('')}</div></div></div>
-      <div class="meta"><h4>${esc(m.title)}</h4><p>${esc(m.director)}</p></div>`;
+      <div class="meta"><h4>${esc(m.title)}</h4><p>${esc(m.director)}</p>
+      ${m.why ? `<p class="why">✨ Matched: ${esc(m.why)}</p>` : ''}</div>`;
     g.appendChild(d);
   });
 }
@@ -115,12 +124,20 @@ function chips() {
   $('#picks').style.display = (mode === 'taste' && liked.length) ? 'inline-block' : 'none';
 }
 $('#chips').onclick = e => { if (e.target.tagName === 'B') { liked.splice(+e.target.dataset.i, 1); chips(); } };
+$('#examples').onclick = e => {
+  if (e.target.classList.contains('ex')) { $('#q').value = e.target.textContent; go(); }
+};
 
 function setMode(m) {
   mode = m;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  $('#go').textContent = m === 'similar' ? 'Recommend' : 'Add';
-  $('#q').placeholder = m === 'similar' ? 'Type a movie you enjoyed...' : 'Add movies you liked, one by one...';
+  $('#go').textContent = {similar: 'Recommend', taste: 'Add', ai: 'Ask AI'}[m];
+  $('#q').placeholder = {similar: 'Type a movie you enjoyed...',
+    taste: 'Add movies you liked, one by one...',
+    ai: 'Describe what you want to watch...'}[m];
+  if (m === 'ai') $('#q').removeAttribute('list'); else $('#q').setAttribute('list', 'list');
+  $('#examples').innerHTML = m === 'ai'
+    ? EXAMPLES.map(x => `<span class="chip ex">${esc(x)}</span>`).join('') : '';
   chips();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
@@ -131,6 +148,10 @@ function go() {
     skeleton();
     fetch('/api/similar?title=' + encodeURIComponent(t)).then(r => r.json())
       .then(d => render(d, 'Because you liked ' + t));
+  } else if (mode === 'ai') {
+    skeleton();
+    fetch('/api/ask?q=' + encodeURIComponent(t)).then(r => r.json())
+      .then(d => render(d, 'AI results for "' + t + '"'));
   } else {
     if (!liked.includes(t)) liked.push(t);
     $('#q').value = ''; chips();
