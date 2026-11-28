@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MovieBuddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080c;--gold:#f5c518;--red:#e50914;--card:#14161d;--muted:#9aa0ae}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:#fff;font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+.glow{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(600px 400px at 15% 10%,rgba(229,9,20,.25),transparent),
+ radial-gradient(700px 500px at 85% 20%,rgba(245,197,24,.12),transparent),
+ radial-gradient(600px 600px at 50% 100%,rgba(80,60,255,.15),transparent);
+ animation:drift 12s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.15) translateY(-20px)}}
+header{text-align:center;padding:48px 20px 4px}
+h1{font-family:'Bebas Neue';font-size:clamp(3rem,9vw,5.5rem);letter-spacing:5px;
+ background:linear-gradient(90deg,var(--gold),var(--red));-webkit-background-clip:text;color:transparent;animation:rise .8s both}
+header p{color:var(--muted);animation:rise .8s .15s both}
+.tabs{display:flex;gap:8px;justify-content:center;margin:22px 0 14px}
+.tabs button{background:#14161d;border:1px solid #262a35;color:var(--muted);padding:9px 20px;
+ border-radius:999px;cursor:pointer;font:inherit;transition:.25s}
+.tabs button.on{background:var(--gold);color:#000;border-color:var(--gold);font-weight:600}
+.bar{display:flex;gap:10px;max-width:720px;margin:0 auto;padding:0 20px}
+.bar input{flex:1;padding:15px 20px;border-radius:14px;border:1px solid #262a35;background:#101218;
+ color:#fff;font:inherit;outline:none;transition:.25s}
+.bar input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,197,24,.15)}
+.btn,.bar button{padding:0 26px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--gold),#ff9d00);
+ cursor:pointer;transition:.2s;font:inherit;font-weight:600;color:#000}
+.btn:hover,.bar button:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,197,24,.35)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto 0;max-width:720px;padding:0 20px}
+.chip{background:#1d2029;border:1px solid #2c303c;padding:6px 10px 6px 14px;border-radius:999px;font-size:.85rem;animation:pop .3s both}
+.chip b{cursor:pointer;margin-left:8px;color:var(--gold)}
+#picks{display:none;margin:14px auto 0;padding:12px 28px}
+.label{max-width:1200px;margin:34px auto 0;padding:0 24px;font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:26px;max-width:1200px;margin:16px auto 60px;padding:0 24px}
+.card{animation:rise .6s both;cursor:pointer}
+.poster{position:relative;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background:var(--card);
+ box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .35s,box-shadow .35s}
+.poster img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.card:hover .poster{transform:translateY(-10px) scale(1.03);box-shadow:0 24px 50px rgba(0,0,0,.7),0 0 36px rgba(245,197,24,.2)}
+.card:hover .poster img{transform:scale(1.08)}
+.fallback{position:absolute;inset:0;display:flex;align-items:flex-end;padding:16px;
+ font-family:'Bebas Neue';font-size:1.7rem;line-height:1;letter-spacing:1px}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;
+ background:linear-gradient(to top,rgba(0,0,0,.92),transparent 60%);opacity:0;transition:.3s}
+.card:hover .over{opacity:1}
+.over i{font-style:normal;font-size:.7rem;background:rgba(255,255,255,.15);backdrop-filter:blur(6px);
+ padding:3px 9px;border-radius:999px;margin:0 5px 5px 0;display:inline-block}
+.rate{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);
+ padding:4px 10px;border-radius:999px;font-weight:600;color:var(--gold);font-size:.85rem}
+.meta{padding:12px 4px 0}
+.meta h4{font-size:.95rem;font-weight:600;line-height:1.25}
+.meta p{color:var(--muted);font-size:.8rem;margin-top:3px}
+.sk{aspect-ratio:2/3;border-radius:16px;background:linear-gradient(110deg,#14161d 30%,#1e212b 50%,#14161d 70%);
+ background-size:200% 100%;animation:sh 1.2s infinite}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted)}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes sh{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<header><h1>MOVIEBUDDY</h1><p>Find your next favourite movie</p></header>
+<div class="tabs">
+  <button data-m="similar" class="on">Similar to a movie</button>
+  <button data-m="taste">Based on my taste</button>
+</div>
+<div class="bar">
+  <input id="q" list="list" placeholder="Type a movie you enjoyed...">
+  <datalist id="list"></datalist>
+  <button id="go">Recommend</button>
+</div>
+<div class="chips" id="chips"></div>
+<div style="text-align:center"><button class="btn" id="picks">Get my picks</button></div>
+<div class="label" id="label">Top rated</div>
+<div id="grid"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Same title always gives the same fallback colour
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+let mode = 'similar', liked = [];
+
+fetch('/api/titles').then(r => r.json()).then(t => {
+  $('#list').innerHTML = t.map(x => `<option value="${esc(x)}">`).join('');
+});
+
+function skeleton() { $('#grid').innerHTML = '<div class="sk"></div>'.repeat(10); }
+
+function render(items, label) {
+  $('#label').textContent = label;
+  const g = $('#grid'); g.innerHTML = '';
+  if (!items.length) { g.innerHTML = '<p class="empty">No strong matches. Try another movie.</p>'; return; }
+  items.forEach((m, i) => {
+    const h = hue(m.title);
+    const d = document.createElement('div');
+    d.className = 'card'; d.style.animationDelay = i * 60 + 'ms';
+    d.innerHTML = `<div class="poster" style="background:linear-gradient(160deg,hsl(${h} 70% 35%),hsl(${(h+60)%360} 70% 15%))">
+      <div class="fallback">${esc(m.title)}</div>
+      ${m.poster ? `<img src="${m.poster}" alt="" onerror="this.remove()">` : ''}
+      <span class="rate">★ ${m.rating}</span>
+      <div class="over"><div>${m.genres.map(x => `<i>${esc(x)}</i>`).join('')}</div></div></div>
+      <div class="meta"><h4>${esc(m.title)}</h4><p>${esc(m.director)}</p></div>`;
+    g.appendChild(d);
+  });
+}
+
+function chips() {
+  $('#chips').innerHTML = liked.map((t, i) => `<span class="chip">${esc(t)}<b data-i="${i}">×</b></span>`).join('');
+  $('#picks').style.display = (mode === 'taste' && liked.length) ? 'inline-block' : 'none';
+}
+$('#chips').onclick = e => { if (e.target.tagName === 'B') { liked.splice(+e.target.dataset.i, 1); chips(); } };
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#go').textContent = m === 'similar' ? 'Recommend' : 'Add';
+  $('#q').placeholder = m === 'similar' ? 'Type a movie you enjoyed...' : 'Add movies you liked, one by one...';
+  chips();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+function go() {
+  const t = $('#q').value.trim(); if (!t) return;
+  if (mode === 'similar') {
+    skeleton();
+    fetch('/api/similar?title=' + encodeURIComponent(t)).then(r => r.json())
+      .then(d => render(d, 'Because you liked ' + t));
+  } else {
+    if (!liked.includes(t)) liked.push(t);
+    $('#q').value = ''; chips();
+  }
+}
+$('#go').onclick = go;
+$('#q').onkeydown = e => { if (e.key === 'Enter') go(); };
+$('#picks').onclick = () => {
+  skeleton();
+  fetch('/api/profile', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({liked})}).then(r => r.json()).then(d => render(d, 'Picked for your taste'));
+};
+
+// First load: show top rated movies
+skeleton();
+fetch('/api/top').then(r => r.json()).then(d => render(d, 'Top rated'));
+setMode('similar');
+</script>
+</body>
+</html>
